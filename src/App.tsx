@@ -101,7 +101,7 @@ function App() {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          url: `https://krillion.io/api/reveal?date=${isoDate}`,
+          url: `https://krillion.io/api/today`,
           options: {
             method: "GET"
           }
@@ -113,7 +113,7 @@ function App() {
         const data: Reveal = json.data;
         const krillionOnlyData = { 
           date: data.date, 
-          prompts: data.prompts.map((p: Prompt) => ({ ...p, answers: p.answers.filter(a => a.score === 100) })) 
+          prompts: data.prompts.map((p: Prompt) => ({ ...p, answers: p.answers ? p.answers.filter(a => a.score === 100) : [] })) 
         };
         localStorage.setItem(PROMPT_STORAGE_NAME, JSON.stringify({ ...json, data: krillionOnlyData }));
         return json.data;
@@ -169,7 +169,7 @@ function App() {
 
   const goalScore = useMemo(() => {
     if (!reveal || !reveal?.prompts?.length) return 0;
-    const maxScores = reveal.prompts.map(x => Math.max(...x.answers.map(y => y.score)));
+    const maxScores = reveal.prompts.map(x => x.answers?.length ? Math.max(...x.answers.map(y => y.score)) : 100);
     return maxScores.reduce((p, c) => p + c, 0);
   }, [reveal]);
 

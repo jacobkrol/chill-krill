@@ -303,7 +303,9 @@ export default function Stats({
                             })}
                           </div>
                           <div className="archive-puzzle-action-row">
-                            <button onClick={() => handleToggleKrillions(day.date)}>{revealedKrillions.includes(day.date) ? "Hide" : "Reveal"} Krillions</button>
+                            {getISODate() !== day.date && (
+                              <button onClick={() => handleToggleKrillions(day.date)}>{revealedKrillions.includes(day.date) ? "Hide" : "Reveal"} Krillions</button>
+                            )}
                             <button className="primary-btn" onClick={() => handleShareButton(day.date)}>Share This Day</button>
                           </div>
                         </>
