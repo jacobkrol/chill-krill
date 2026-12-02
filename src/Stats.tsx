@@ -150,19 +150,6 @@ export default function Stats({
     }, []);
   }, [stats]);
 
-  const avgAnswers: number = useMemo(() => {
-    if(!stats || !stats.length) return 0;
-
-    const numCompletedDives = stats.filter(s => s.answers.reduce((prev, prompt) => prev + prompt.answers.reduce((prev2, answer) => prev2 + answer.score, 0), 0) >= s.goalScore).length;
-    const numScoringAnswers = stats.reduce((prev, curr) => {
-      const isCompleted = curr.answers.reduce((prev, prompt) => prev + prompt.answers.reduce((prev2, answer) => prev2 + answer.score, 0), 0) >= curr.goalScore;
-      if (!isCompleted) return prev;
-      const scoringAnswers = getScoringAnswers(curr.answers, curr.goalScore);
-      return prev + scoringAnswers.length;
-    }, 0);
-    return numScoringAnswers / numCompletedDives;
-  }, [stats]);
-
   const avgDiversity: number = useMemo(() => {
     if(!stats || !stats.length) return 0;
 
@@ -173,16 +160,6 @@ export default function Stats({
     }));
     const numQualifiedDives = dives.filter(d => d.numAnswers >= 10).length;
     return dives.reduce((a,b) => a + b.diversity, 0) / numQualifiedDives;
-  }, [stats]);
-
-  const widestDive: number = useMemo(() => {
-    if(!stats || !stats.length) return 0;
-
-    return stats.reduce((prev: number, curr: History) => {
-      if (curr.answers.reduce((prev, prompt) => prev + prompt.answers.reduce((prev2, answer) => prev2 + answer.score, 0), 0) < curr.goalScore) return prev;
-      const promptDiversity = getPromptDiversityScore(curr.answers);
-      return promptDiversity > prev ? promptDiversity : prev;
-    }, 0);
   }, [stats]);
 
   const deepestDive: number = useMemo(() => {
