@@ -27,6 +27,22 @@ export function formatIsoDateNoTimezone(isoDateString: string) {
   return `${monthStr} ${day}, ${year}`;
 }
 
+export function getSuperScore(answers: Prompt[]) {
+  // --> { "p1": 10, "p3": 85, ... }
+  const maxScoresObj = answers.reduce((acc, x) => ({ ...acc, [x.id]: Math.max(...x.answers.map(y => y.score)) }), {} as { [key: string]: number });
+
+  // --> [10, 0, 85, ...]
+  return new Array(7).fill(0).map((_, i) => maxScoresObj[`p${i + 1}`] ?? 0);
+}
+
+export function getSamplerAnswers(answers: Prompt[]) {
+  // --> { "p1": [10, 30], "p3": [85], ... }
+  const samplerAnswerObj = answers.map(x => ({ id: x.id, answers: [...new Set(x.answers.map(a => a.score))] }));
+  
+  // --> [[10, 30], [], [85], ...]
+  return new Array(7).fill(0).map((_, i) => samplerAnswerObj.find(a => a.id === `p${i + 1}`)?.answers ?? []);
+}
+
 export function getScoringAnswers(answers: Prompt[], goalScore: number) {
   if (!answers.length) return [];
 
@@ -125,7 +141,7 @@ export function getPromptDiversityScore(
   return -100 * Math.log(-1 * entropy * (1 - base ** -1) / Math.log(numPrompts) + 1) / Math.log(base);
 }
 
-export async function handleShare(scoringAnswers: number[], promptDiversity: number, score: number, goalScore: number, isoDate: string) {
+export async function handleShare(gameMode: string, hasQualifiedScore: boolean, scoringAnswers: number[], promptDiversity: number, score: number, goalScore: number, superScore: number[], samplerAnswers: number[][], isoDate: string) {
   const emojiMap = {
       "plankton": "🫧",
       "schooler": "🐟",
@@ -134,16 +150,66 @@ export async function handleShare(scoringAnswers: number[], promptDiversity: num
       "krillion": "🌟"
     };
 
+    let gameText = "";
+    switch(gameMode) {
+      case "super-score":
+        gameText = superScore.map(getTierFromScore)
+          .filter((tier): tier is keyof typeof emojiMap => tier !== undefined)
+          .map(tier => emojiMap[tier])
+          .join("");
+        break;
+      case "deep-dive":
+        gameText = `${score} points\n${Math.floor(promptDiversity)}% diversity`;
+        break;
+      case "quality-dive":
+        gameText = (hasQualifiedScore 
+          ? `Top ${scoringAnswers.length} answers reach goal (${score}/${goalScore} points)\n`
+          : `${scoringAnswers.length} answers found. Not yet qualified dive (${score}/${goalScore} points)\n`) + 
+          scoringAnswers
+            .map(getTierFromScore)
+            .filter((tier): tier is keyof typeof emojiMap => tier !== undefined)
+            .map(tier => emojiMap[tier])
+            .join("");
+        break;
+      case "seafood-sampler":
+        gameText = `${samplerAnswers.flat().length}/35 samples found\n` +
+          [100, 85, 60, 30, 10].map(r => new Array(7).fill(r)).map((row: number[], i: number) => (
+            row.map((score: number, j: number) => {
+              const tier = getTierFromScore(score) as Tier;
+              const isFound = samplerAnswers[j].includes(score);
+              return isFound ? emojiMap[tier] : "▪️"
+            }) + (i < 5 ? "\n" : "")
+          ));
+        break;
+      default:
+        console.error("Invalid game mode for share:", gameMode);
+        break;
+    }
+
+    let gameModeLabel = "";
+    switch(gameMode) {
+      case "super-score":
+        gameModeLabel = "Super Score";
+        break;
+      case "deep-dive":
+        gameModeLabel = "Deep Dive";
+        break;
+      case "quality-dive":
+        gameModeLabel = "Quality Dive";
+        break;
+      case "seafood-sampler":
+        gameModeLabel = "Seafood Sampler";
+        break;
+      default:
+        console.error("Invalid game mode for share:", gameMode);
+        break;
+    }
+
     const shareData = {
       title: "🧊 Chill Krill 🦐 " + isoDate,
       text: "" + 
-        `Chill Krill  -  ${isoDate}\n` + 
-        `[${scoringAnswers.length} answers | ${Math.floor(promptDiversity)}% diversity | ${score}/${goalScore}]\n` + 
-        scoringAnswers
-          .map(getTierFromScore)
-          .filter((tier): tier is keyof typeof emojiMap => tier !== undefined)
-          .map(tier => emojiMap[tier])
-          .join("") + "\n\n",
+        `Chill Krill - ${isoDate} - [ ${gameModeLabel} ]\n` + 
+        gameText + "\n\n",
       url: "https://chill-krill.kroljs.com"
     }
 
@@ -161,3 +227,10 @@ export async function handleShare(scoringAnswers: number[], promptDiversity: num
       }
     }
 }
+
+export const gameModeLabels: Record<string, string> = {
+  "super-score": "Super Score",
+  "deep-dive": "Deep Dive",
+  "quality-dive": "Quality Dive",
+  "seafood-sampler": "Seafood Sampler"
+};

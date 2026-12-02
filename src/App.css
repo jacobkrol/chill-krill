@@ -162,6 +162,20 @@ dialog {
   }
 }
 
+#stats-share-dialog {
+  overflow: visible;
+
+  .dialog-btn-row button {
+    width: 100%;
+  }
+}
+
+.share-dialog-caption {
+  text-align: left !important;
+  margin-top: 5px;
+  margin-bottom: 15px;
+}
+
 @keyframes hero-answer-dance {
   from {
     transform: translateY(-2px) translateX(1px) rotate(-5deg);
@@ -183,12 +197,95 @@ dialog {
     text-align: center;
   }
 
+  #game-mode-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.25rem;
+    position: relative;
+  }
+
+  #open-game-mode-menu-btn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 6px 12px;
+    font-size: 1.15rem;
+    border-radius: var(--btn-radius);
+
+    i.toggle::after {
+      content: "\25BC";
+      font-style: normal;
+      font-size: 0.5rem;
+      display: inline-block;
+      transform: translateY(-2px);
+    }
+
+    &.active i.toggle::after {
+      content: "\25B2";
+    }
+  }
+
+  #game-mode-menu {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border: 2px solid var(--border-color);
+    border-radius: var(--btn-radius);
+    background-color: var(--bg);
+    visibility: hidden;
+    max-height: 0;
+    overflow: hidden;
+    position: absolute;
+    top: 40px;
+    z-index: 1;
+    transition: max-height 0.3s ease;
+
+    &.active {
+      visibility: visible;
+      max-height: 250px;
+    }
+
+    &.closing {
+      visibility: visible;
+      max-height: 0;
+    }
+
+    .game-mode-menu-btn {
+      width: 100%;
+      padding: 12px 18px;
+      font-size: 1.15rem;
+      text-align: center;
+      margin: 0;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      box-shadow: none;
+
+      .game-mode-menu-btn-label {
+        display: block;
+        text-align: center;
+      }
+
+      .game-mode-menu-btn-description {
+        display: block;
+        font-size: 0.9rem;
+        color: var(--color-faded);
+      }
+    }
+  }
+
   #hero-section {
     display: flex;
     flex-direction: column;
     gap: 5px;
     margin-block: 20px;
-    margin-top: 10px;
+    margin-top: 0;
     margin-bottom: 20px;
   }
 
@@ -199,6 +296,16 @@ dialog {
     width: fit-content;
     gap: 30px;
     align-self: center;
+
+    &.super-score-hero-score-row {
+      margin-top: 10px;
+    }
+    &.deep-dive-hero-score-row {
+      margin-top: 20px;
+    }
+    &.seafood-sampler-hero-score-row {
+      margin-top: 10px;
+    }
   }
 
   #hero-score, #hero-diversity, #hero-points {
@@ -223,9 +330,15 @@ dialog {
 
     .hero-score-label {
       font-size: 0.9rem;
+      &.primary {
+        font-size: 1.3rem;
+      }
     }
     .hero-user-score {
       font-size: 2.2rem;
+      &.primary {
+        font-size: 3.8rem;
+      }
     }
   }
 
@@ -242,6 +355,25 @@ dialog {
     margin-top: 20px;
   }
 
+  #sampler-score-grid {
+    display: grid;
+    grid-template-columns: repeat(7, max-content);
+    row-gap: 5px;
+    column-gap: 15px;
+    margin: 10px auto 0;
+
+    & .hero-answer-icon {
+      animation-duration: 2100ms;
+      animation-delay: calc((sibling-index() - 1) * 75ms);
+      opacity: 0.3;
+      transition: all 600ms ease;
+
+      &.revealed {
+        opacity: 1;
+      }
+    }
+  }
+
   #hero-answer-caption {
     text-align: center;
     font-size: 0.9rem;
@@ -254,6 +386,10 @@ dialog {
     width: 28px;
     animation: hero-answer-dance 1800ms ease-in-out 0ms infinite alternate-reverse;
     animation-delay: calc((sibling-index() - 1) * 180ms); 
+
+    &.super-score-hero-answer-icon {
+      width: 36px;
+    }
   }
 
   #unqualified-note {
@@ -315,6 +451,44 @@ dialog {
   .prompt-box-icon {
     width: 28px;
     margin-right: 8px;
+  }
+
+  .sampler-button-icon-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    height: 32px;
+    margin-right: 12px;
+    gap: 3px;
+  }
+
+  .sampler-button-icon-bar {
+    display: inline-block;
+    border-radius: 1px;
+    width: 28px;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 600ms ease;
+
+    &.revealed {
+      opacity: 0.8;
+    }
+
+    &[data-tier="krillion"] {
+      background-color: var(--tier-krillion);
+    }
+    &[data-tier="deepcut"] {
+      background-color: var(--tier-deepcut);
+    }
+    &[data-tier="rare"] {
+      background-color: var(--tier-rare);
+    }
+    &[data-tier="schooler"] {
+      background-color: var(--tier-schooler);
+    }
+    &[data-tier="plankton"] {
+      background-color: var(--tier-plankton);
+    }
   }
 
   .prompt-box:has(.prompt-box-area.active) button,
@@ -528,10 +702,6 @@ dialog {
     img {
       width: 48px;
     }
-
-    img, p {
-
-    }
   }
 }
 
@@ -606,7 +776,7 @@ dialog {
 
   .archive-puzzle-title {
     display: grid;
-    grid-template-columns: 115px 1fr 10px;
+    grid-template-columns: 110px 1fr 10px;
     border: 2px solid var(--color-faded);
     border-radius: var(--btn-radius);
     font-size: 1.2rem;
@@ -625,11 +795,11 @@ dialog {
     .archive-puzzle-stats {
       display: flex;
       justify-content: flex-start;
-      gap: 10px;
+      gap: 5px;
 
       & > span:not(:last-child)::after {
-        content: "|";
-        margin-left: 10px;
+        content: "·";
+        margin-left: 5px;
       }
     }
   }
@@ -693,6 +863,32 @@ dialog {
 
     button {
       margin: 0 10px;
+    }
+  }
+}
+
+.hero-stat-sampler-row {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  margin-top: 20px;
+}
+
+#how-game-mode-list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin: 0 20px;
+
+  & .game-mode-option p {
+    text-align: left;
+
+    &:first-child {
+      font-size: 1.5rem;
+    }
+    &:nth-child(2) {
+      color: var(--color-faded);
     }
   }
 }

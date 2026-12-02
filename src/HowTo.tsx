@@ -38,8 +38,26 @@ export default function HowTo({
         <img src={Krillion} data-tier="krillion" alt="krillion" />
         <p>+100</p>
       </div>
-      <p>Try to reach the goal score with as few answers as possible. Guesses are unlimited! Your top scoring answers will automatically be selected.</p>
-      <p>There's no rush! Work your way to a perfect score before the puzzle resets at midnight EST.</p>
+      <p>There are 4 game modes available. Try each mode until you find one that fits your preferred playstyle.</p>
+      <div id="how-game-mode-list">
+        <div className="game-mode-option">
+          <p>Super Score</p>
+          <p>Standard Krillion, but no time or guess limit</p>
+        </div>
+        <div className="game-mode-option">
+          <p>Deep Dive</p>
+          <p>Rack up as many points as possible</p>
+        </div>
+        <div className="game-mode-option">
+          <p>Quality Dive</p>
+          <p>Reach 700 points with as few answers as possible</p>
+        </div>
+        <div className="game-mode-option">
+          <p>Seafood Sampler</p>
+          <p>Find one answer of each rarity for each prompt</p>
+        </div>
+      </div>
+      <p>In every game mode, guesses are unlimited and there's no rush! Work your way to a perfect score before the puzzle resets at midnight EST.</p>
       <div id="hero-answers">
         {new Array(7).fill(100).map((a,i) => {
           const imgSrc = getImgForAnswer(a);

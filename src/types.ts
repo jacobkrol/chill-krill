@@ -31,3 +31,7 @@ export interface History {
   reveal: Reveal;
   goalScore: number;
 }
+
+export interface Settings {
+  gameMode: string;
+}

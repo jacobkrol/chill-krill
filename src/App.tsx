@@ -1,35 +1,37 @@
-import React, { useState, useEffect, useCallback, useMemo, type MouseEventHandler } from 'react';
+import { useState, useEffect, useCallback, useMemo, type MouseEventHandler } from 'react';
 import './App.css';
 import './bubble-button.css';
 import BrandKrillion from "./assets/krillion.png";
-import BubbleGroup from './BubbleGroup';
 import type {
   PromptId,
   Prompt,
   Reveal,
   Response,
-  History
+  History,
+  Settings
 } from './types.ts';
 import { 
-  getTierFromScore,
   getISODate,
-  getImgForAnswer,
   getPromptDiversityScore,
-  handleShare
+  getSamplerAnswers,
+  getSuperScore,
+  handleShare,
+  gameModeLabels
 } from './utils.ts';
 import {
   PROMPT_STORAGE_NAME,
   ANSWER_STORAGE_NAME,
-  STATS_STORAGE_NAME
+  STATS_STORAGE_NAME,
+  SETTINGS_STORAGE_NAME
 } from './constants.ts';
 import ConfettiExplosion from 'react-confetti-explosion';
 import Stats from './Stats.tsx';
 import HowTo from './HowTo.tsx';
+import GameHero from './GameHero.tsx';
+import GameArea from './GameArea.tsx';
 
 const isoDate = getISODate();
 const playerId = crypto.randomUUID();
-
-const scoreTrackMilestones = [30, 24, 18, 12, 9, 7];
 
 function App() {
   const [page, setPage] = useState("home");
@@ -39,6 +41,7 @@ function App() {
   const [isSubmitting, setIsSubmitting] = useState(false); // loading state
   const [isPerfect, setIsPerfect] = useState(false);
   const [isExploding, setIsExploding] = useState(false); // confetti
+  const [gameMode, setGameMode] = useState("");
 
   const handlePlay = () => {
     setPage("play");
@@ -56,32 +59,59 @@ function App() {
     setPage("home");
   }
 
+  const handleToggleGameModeMenu = () => {
+    const menu = document.getElementById("game-mode-menu");
+    const btn = document.getElementById("open-game-mode-menu-btn");
+    if (menu?.classList.contains("active")) {
+      menu.classList.remove("active");
+      menu.classList.add("closing");
+      setTimeout(() => menu.classList.remove("closing"), 300);
+      btn?.classList.remove("active");
+    } else {
+      menu?.classList.add("active");
+      btn?.classList.add("active");
+    }
+  };
+
+  const selectGameMode = (mode: string) => {
+    setGameMode(mode);
+    handleToggleGameModeMenu();
+  }
+
+  const saveSettings = useCallback((settings: Settings) => {
+    localStorage.setItem(SETTINGS_STORAGE_NAME, JSON.stringify(settings));
+  }, []);
+
+  const loadSettings = useCallback(() => {
+    try {
+      const cache = localStorage.getItem(SETTINGS_STORAGE_NAME);
+      if (!cache?.length) {
+        setGameMode("super-score");
+        return;
+      }
+
+      const settings: Settings = JSON.parse(cache);
+      setGameMode(settings.gameMode ?? "super-score");
+    } catch(err) {
+      console.error(err);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSettings();
+  }, [loadSettings]);
+
+  useEffect(() => {
+    if (!gameMode?.length) return;
+    const settings: Settings = { gameMode };
+    saveSettings(settings);
+  }, [gameMode, saveSettings]);
+
   useEffect(() => {
     [...document.querySelectorAll(".prompt-box-area.active")].forEach((box: any) => {
       box.style.maxHeight = box.scrollHeight + "px";
     })
   }, [answers]);
-
-  const handleCollapseClick = (evt: any) => {
-    [...document.querySelectorAll(".prompt-box-title")].forEach(btn => {
-      if (btn !== evt.currentTarget) {
-        btn.classList.remove("active");
-        const contentBox = btn.nextElementSibling as HTMLDivElement;
-        contentBox.style.maxHeight = "";
-        contentBox.classList.remove("active");
-      }
-    });
-
-    evt.currentTarget.classList.toggle("active");
-    const content = evt.currentTarget.nextElementSibling;
-    if (content.style.maxHeight){
-      content.style.maxHeight = null;
-      content.classList.remove("active");
-    } else {
-      content.style.maxHeight = content.scrollHeight + "px";
-      content.classList.add("active");
-    }
-  }
 
   const fetchReveal = useCallback(async () => {
     try {
@@ -183,6 +213,14 @@ function App() {
     }, []);
   }, []);
 
+  const samplerAnswers = useMemo(() => {
+    return getSamplerAnswers(answers);
+  }, [answers]);
+
+  const superScore = useMemo(() => {
+    return getSuperScore(answers);
+  }, [answers]);
+
   const scoringAnswers = useMemo(() => {
     return getScoringAnswers(answers, goalScore);
   }, [answers, goalScore]);
@@ -269,7 +307,7 @@ function App() {
 
     const revealKrillions = { ...reveal, prompts: reveal.prompts.map(p => ({
       ...p,
-      answers: p.answers.filter(a => a.score == 100)
+      answers: (p.answers ?? []).filter(a => a.score == 100)
     }))};
 
     try {
@@ -378,7 +416,7 @@ function App() {
       });
     }
 
-    if (score + newAnswer.score >= goalScore && !wasQualified) {
+    if (gameMode === "quality-dive" && score + newAnswer.score >= goalScore && !wasQualified) {
       openQualifiedDialog();
     }
 
@@ -393,8 +431,8 @@ function App() {
   }
 
   const handleShareButton = useCallback(() => {
-    handleShare(scoringAnswers, promptDiversity, score, goalScore, isoDate);
-  }, [scoringAnswers, promptDiversity, score, goalScore, isoDate]);
+    handleShare(gameMode, hasQualifiedScore, scoringAnswers, promptDiversity, score, goalScore, superScore, samplerAnswers, isoDate);
+  }, [gameMode, hasQualifiedScore, scoringAnswers, promptDiversity, score, goalScore, superScore, samplerAnswers, isoDate]);
 
   const handleExplosionEnd = () => {
     setIsExploding(false);
@@ -462,43 +500,31 @@ function App() {
       {page === "play" && (
         <main id="play-page">
           <h1>Chill Krill</h1>
-          {reveal?.prompts.length && <div id="hero-section">
-            {hasQualifiedScore && <div id="score-track">
-              {scoreTrackMilestones.map((val, i) => (
-                <span key={i} className="score-track-block">
-                  {i > 0 && <div className={`score-track-line ${scoringAnswers.length <= val ? "complete" : ""}`}></div>}
-                  <BubbleGroup filled={scoringAnswers.length <= val} label={val.toString()} />
-                </span>
-              ))}
-            </div>}
-            <div id="hero-score-row">
-              {hasQualifiedScore && <p id="hero-diversity">
-                <span className="hero-user-score">{Math.floor(promptDiversity)}<span className="hero-user-score-unit">%</span></span>
-                <span className="hero-score-label">diversity</span>
-              </p>}
-              <p id="hero-score">
-                {hasQualifiedScore
-                  ? <><span className="hero-user-score">{scoringAnswers.length}</span><span className="hero-score-label">answers</span></>
-                  : <span><span className="hero-user-score">{scoringAnswers.reduce((p,c) => p + c, 0)}</span> / {goalScore}</span>
-                }
-              </p>
-              {hasQualifiedScore && <p id="hero-points">
-                <span className="hero-user-score">{score}</span>
-                <span className="hero-score-label">points</span>
-              </p>}
+          <div id="game-mode-container">
+            <p>Game Mode:</p>
+            <button id="open-game-mode-menu-btn" onClick={handleToggleGameModeMenu}>
+              {gameModeLabels[gameMode]}
+              <i className="toggle"></i>
+            </button>
+            <div id="game-mode-menu">
+              <button className="game-mode-menu-btn" onClick={() => selectGameMode("super-score")}>
+                <span className="game-mode-menu-btn-label">Super Score</span>
+                <span className="game-mode-menu-btn-description">Standard Krillion, but no time or guess limit</span>
+              </button>
+              <button className="game-mode-menu-btn" onClick={() => selectGameMode("deep-dive")}>
+                <span className="game-mode-menu-btn-label">Deep Dive</span>
+                <span className="game-mode-menu-btn-description">Rack up as many points as possible</span>
+              </button>
+              <button className="game-mode-menu-btn" onClick={() => selectGameMode("quality-dive")}>
+                <span className="game-mode-menu-btn-label">Quality Dive</span>
+                <span className="game-mode-menu-btn-description">Reach 700 points with as few answers as possible</span>
+              </button>
+              <button className="game-mode-menu-btn" onClick={() => selectGameMode("seafood-sampler")}>
+                <span className="game-mode-menu-btn-label">Seafood Sampler</span>
+                <span className="game-mode-menu-btn-description">Find one answer of each rarity for each prompt</span>
+              </button>
             </div>
-            {hasQualifiedScore
-              ? <div id="hero-answers">
-                  {scoringAnswers.map((a,i) => {
-                    const imgSrc = getImgForAnswer(a);
-                    const tier = getTierFromScore(a);
-                    return (
-                      <img src={imgSrc} key={i} className="hero-answer-icon" data-tier={tier} alt={tier} />
-                  )})}
-                </div>
-              : <p id="unqualified-note">Not yet qualified. Reach the goal score first and then improve your answer score efficiency!</p>}
-            {hasQualifiedScore && <p id="hero-answer-caption">Reached {goalScore} points using only {scoringAnswers.length} answers</p>}
-          </div>}
+          </div>
           {!reveal?.prompts.length && <div id="loading-reveal-message">
             <p>Loading today's dive...</p>
             <span>
@@ -507,45 +533,9 @@ function App() {
               <img src={BrandKrillion} className="hero-answer-icon" alt="krill" data-tier="plankton" />
             </span>
           </div>}
-          {reveal && reveal.prompts.map((p) => {
-            const userAnswers = answers.find(a => a.id === p.id)?.answers;
-            const topAnswer = (userAnswers ?? []).reduce((p, c) => (c.score > p.score ? c : p), { score: 0, tier: "" });
-            const imgSrc = getImgForAnswer(topAnswer.score);
-            const response = responses.find(r => r.promptId === p.id);
-            return (
-            <div key={p.id} className="prompt-box">
-              <button className="prompt-box-title" onClick={handleCollapseClick}>
-                <img src={imgSrc} className="prompt-box-icon" data-tier={topAnswer.tier} alt={topAnswer.tier} />
-                <p>{p.text}</p>
-                <i className="toggle"></i>
-              </button>
-              <div className="prompt-box-area" data-promptid={p.id}>
-                <div className="prompt-box-content">
-                  {answers.find(a => a.id === p.id)?.answers.length
-                    ? (<div className="answer-result-list">
-                        {answers.find(a => a.id === p.id)?.answers.toSorted((a,b) => b.score - a.score || a.answer.localeCompare(b.answer)).map((a, i) => (
-                          <React.Fragment key={i}>
-                            <p>{a.answer}</p>
-                            <p>+{a.score}</p>
-                          </React.Fragment>
-                        ))}
-                    </div>)
-                    : (<p>Type an answer below to start earning points.</p>)
-                  }
-                  <div className="answer-response-row">
-                    <p className="answer-response">{response?.text?.length
-                      ? response.text
-                      : <>&nbsp;</>}</p>
-                  </div>
-                  <div className="answer-input-row">
-                    <input type="search" data-promptid={p.id} placeholder="type one answer..." disabled={isSubmitting} />
-                    <button data-promptid={p.id} onClick={handleAnswerSubmit} disabled={isSubmitting}>{isSubmitting ? <span className="loader"></span> : "SUBMIT"}</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )})}
-          {reveal?.prompts.length && <button id="share-btn" className="primary-btn" onClick={handleShareButton}>Share {hasQualifiedScore ? "Results" : "Progress"}</button>}
+          {reveal?.prompts.length && <GameHero gameMode={gameMode} hasQualifiedScore={hasQualifiedScore} scoringAnswers={scoringAnswers} promptDiversity={promptDiversity} score={score} goalScore={goalScore} superScore={superScore} samplerAnswers={samplerAnswers} />}
+          {reveal?.prompts.length && <GameArea gameMode={gameMode} reveal={reveal} answers={answers} responses={responses} isSubmitting={isSubmitting} handleAnswerSubmit={handleAnswerSubmit} samplerAnswers={samplerAnswers} />}
+          {reveal?.prompts.length && <button id="share-btn" className="primary-btn" onClick={handleShareButton}>Share Dive</button>}
           <button id="back-button" onClick={handleBack}>&#9664;</button>
         </main>
       )}
