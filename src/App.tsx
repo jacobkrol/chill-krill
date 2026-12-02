@@ -60,14 +60,16 @@ function App() {
   }
 
   const handleToggleGameModeMenu = () => {
-    const menu = document.getElementById("game-mode-menu");
+    const menu = document.getElementById("game-mode-menu") as HTMLDivElement;
     const btn = document.getElementById("open-game-mode-menu-btn");
     if (menu?.classList.contains("active")) {
+      menu.style.maxHeight = "";
       menu.classList.remove("active");
       menu.classList.add("closing");
       setTimeout(() => menu.classList.remove("closing"), 300);
       btn?.classList.remove("active");
     } else {
+      menu.style.maxHeight = menu.scrollHeight + "px";
       menu?.classList.add("active");
       btn?.classList.add("active");
     }

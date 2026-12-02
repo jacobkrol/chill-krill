@@ -246,7 +246,6 @@ dialog {
 
     &.active {
       visibility: visible;
-      max-height: 250px;
     }
 
     &.closing {
@@ -864,6 +863,7 @@ dialog {
 
     button {
       margin: 0 10px;
+      border-radius: var(--btn-radius) !important;
     }
   }
 }
