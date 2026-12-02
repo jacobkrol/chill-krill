@@ -153,9 +153,9 @@ export async function handleShare(gameMode: string, hasQualifiedScore: boolean, 
     let gameText = "";
     switch(gameMode) {
       case "super-score":
-        gameText = superScore.map(getTierFromScore)
-          .filter((tier): tier is keyof typeof emojiMap => tier !== undefined)
-          .map(tier => emojiMap[tier])
+        gameText = `${superScore.reduce((a,b) => a + b, 0)} points\n` + 
+        superScore.map(getTierFromScore)
+          .map(tier => typeof tier === "undefined" ? "▪️" : emojiMap?.[(tier as Tier)])
           .join("");
         break;
       case "deep-dive":
@@ -179,7 +179,7 @@ export async function handleShare(gameMode: string, hasQualifiedScore: boolean, 
               const isFound = samplerAnswers[j].includes(score);
               return isFound ? emojiMap[tier] : "▪️"
             }) + (i < 5 ? "\n" : "")
-          ));
+          )).join("");
         break;
       default:
         console.error("Invalid game mode for share:", gameMode);
