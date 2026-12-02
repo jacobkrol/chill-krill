@@ -266,7 +266,8 @@ export default function Stats({
             </div>
           </div>
           <div className="dialog-btn-row">
-            <button commandfor="qualified-dialog" command="close" className="primary-btn btn" onClick={handleShareButton}>Share</button>
+            <button commandfor="stats-share-dialog" command="close">Cancel</button>
+            <button className="primary-btn btn" onClick={handleShareButton}>Share</button>
           </div>
         </div>
       </dialog>

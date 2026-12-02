@@ -178,7 +178,7 @@ export async function handleShare(gameMode: string, hasQualifiedScore: boolean, 
               const tier = getTierFromScore(score) as Tier;
               const isFound = samplerAnswers[j].includes(score);
               return isFound ? emojiMap[tier] : "▪️"
-            }) + (i < 5 ? "\n" : "")
+            }).join("") + (i < 5 ? "\n" : "")
           )).join("");
         break;
       default:
