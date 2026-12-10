@@ -297,7 +297,7 @@ export default function Stats({
           <label>Avg Diversity<sup>*</sup></label>
         </div>
         <div className="hero-stat">
-          <p>{bestSamplerSize}/35</p>
+          <p>{bestSamplerSize}</p>
           <label>Best Sampler</label>
         </div>
         <div className="hero-stat col-span-full">
@@ -321,7 +321,7 @@ export default function Stats({
               const answers = getScoringAnswers(day.answers, day.goalScore);
               const diversity = getPromptDiversityScore(day.answers);
               const sampler = getSamplerAnswers(day.answers);
-              const samplerSize = sampler.length;
+              const samplerSize = sampler.flat().length;
               const superScore = getSuperScore(day.answers);
               const superScoreSum = superScore.reduce((a,b) => a + b, 0);
               const score = day.answers.map(a => a.answers.reduce((a,b) => a + b.score, 0)).reduce((a,b) => a + b, 0);
@@ -357,7 +357,6 @@ export default function Stats({
                           return (
                             <img src={imgSrc} key={i} className="hero-answer-icon" data-tier={tier} alt={tier} />
                         )})}
-                        {/* <p className="hero-stat-super-score">= {superScoreSum}</p> */}
                       </div>
                       <p id="hero-answer-caption">Super Score ({superScoreSum})</p>
                       <div id="hero-answers">
